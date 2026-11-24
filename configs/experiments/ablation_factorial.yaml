@@ -1,0 +1,15 @@
+# Recipe: the 2x2 candidate-pool x admission-rule design (paper Table 11, Figure 6).
+experiment: ablation_factorial
+script: scripts/run_ablation.py
+dataset: configs/datasets/realiad.yaml
+method: configs/method/saf.yaml
+device: cuda:0
+outputs:
+  result: results/runs/ablation_factorial
+argv:
+  command: factorial
+  budget: 8
+  out: results/runs/ablation_factorial
+requires: []
+gpu: true
+reproduces: paper Table 11, Figure 6

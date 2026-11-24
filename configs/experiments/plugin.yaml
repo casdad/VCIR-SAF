@@ -1,0 +1,14 @@
+# Recipe: SAF as a plug-in bank construction (paper Table 12).
+experiment: plugin
+script: scripts/run_plugin.py
+dataset: configs/datasets/realiad.yaml
+method: configs/method/saf.yaml
+device: cuda:0
+outputs:
+  result: results/runs/plugin
+argv:
+  styles: [patchcore, dino]
+  out: results/runs/plugin
+requires: []
+gpu: true
+reproduces: paper Table 12

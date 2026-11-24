@@ -1,0 +1,13 @@
+# Recipe: fixed-bank-size ranking sweep (paper Table 9, Figure 4).
+experiment: anchor_control
+script: scripts/run_anchor.py
+dataset: configs/datasets/realiad.yaml
+method: configs/method/saf.yaml
+device: cuda:0
+outputs:
+  result: results/runs/anchor_control
+argv:
+  out: results/runs/anchor_control
+requires: []
+gpu: true
+reproduces: paper Table 9, Figure 4

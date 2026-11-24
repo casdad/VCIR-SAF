@@ -1,0 +1,13 @@
+# Recipe: cross-view repeated-defect A/B control (paper Table 16).
+experiment: crossview
+script: scripts/run_crossview.py
+dataset: configs/datasets/realiad.yaml
+method: configs/method/saf.yaml
+device: cuda:0
+outputs:
+  result: results/runs/crossview
+argv:
+  out: results/runs/crossview
+requires: []
+gpu: true
+reproduces: paper Table 16

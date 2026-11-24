@@ -1,0 +1,73 @@
+# Baselines
+
+There are two different kinds of comparison in the manuscript. Do not mix them.
+
+## 1. Adapted baselines (code shipped here)
+
+`vcirsaf/engine/baselines.py` contains mechanism-level reimplementations of
+
+| key | mechanism | status |
+|---|---|---|
+| `patchcore` | 3×3 local averaging, 1% greedy coreset, top-1% pooled distance | adapted |
+| `anomalydino` | raw DINOv2 tokens, top-1% pooled distance | adapted (this is also the pure-support branch) |
+| `subspacead` | PCA on support tokens, reconstruction residual, top-1% pooling | adapted |
+| `fastref` | query-refined normal prototype with anomaly suppression | adapted |
+| `visionad` | support bank + horizontal-flip support augmentation | adapted |
+| `dt20` | patch-level seed cleaning from [15]: drop the most suspicious 20%, coreset to an 8-image budget | adapted |
+| `mrh` | image-level adaptation of [15]: drop the most suspicious 20% of panels, farthest-point sample a fixed budget, global bank | adapted |
+
+All of them use the same episodes, support indices, DINOv2 ViT-S/14 features and
+top-1% scorer as VCIR-SAF. They are **not** the authors' official code. The paper
+labels them `(adapted)` and reports them in the same block as the pure-support
+AnomalyDINO row.
+
+```bash
+python scripts/run_baselines.py \
+    --seeds 20261041 20261042 20261043 20261044 20261045 \
+            20261046 20261047 20261048 20261049 20261050 \
+    --out results/runs/baselines
+```
+
+## 2. Official configurations (not redistributed)
+
+The following rows of Table 3 came from the authors' repositories under their own
+configurations. They are **cross-configuration references**, not paired runs on
+this repository's features.
+
+| Method | Backbone / input | Seeds | 4-shot | 8-shot | Official repository |
+|---|---|---:|---:|---:|---|
+| PatchCore | WRN-50 / 224 | 3 | 0.6061 | 0.6619 | <https://github.com/amazon-science/patchcore-inspection> |
+| MuSc (zero-shot) | DINOv2-S / 518 | — | 0.7143 | 0.7143 | <https://github.com/xrli-U/MuSc> |
+| SubspaceAD | DINOv2-L / 256 | 3 | 0.7146 | 0.7641 | see the SubspaceAD CVPR 2026 release |
+
+Why the code is not vendored:
+
+* PatchCore is Apache-2.0; redistribution would require carrying its notice and
+  unmodified source. The official row is a reference number, not a component of
+  VCIR-SAF, so the repository links to it instead.
+* MuSc, SubspaceAD and the other comparison methods have their own licences and
+  large training/evaluation harnesses. None of them is redistributed here.
+
+Reproduction outline:
+
+1. Install the official repository in its own environment and follow its README.
+2. Build the Real-IAD-QS episode list with
+   `scripts/export_protocol.py` (writes `support`, `test_normal` and `test_defect`
+   paths plus the support indices for every class/shot/seed).
+3. Adapt the official loader to that file list. Keep the official backbone,
+   input size, coreset and scoring rule unchanged.
+4. Average per-class AUROC over the same 18 classes. The paper uses three seeds
+   for the official PatchCore and SubspaceAD rows and the zero-shot setting for
+   MuSc.
+5. Do not combine an official row with an adapted row in a paired confidence
+   interval: the configurations differ.
+
+The official MuSc result can also be imported into the cross-view control:
+
+```bash
+python scripts/run_crossview.py --musc-json /path/to/musc_per_class.json \
+    --out results/runs/crossview
+```
+
+The expected JSON is `{class_name: {"A": auroc, "B": auroc}}`; it is stored as a
+reference block and never merged into the VCIR-SAF records.

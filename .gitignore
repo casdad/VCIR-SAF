@@ -1,0 +1,81 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# IDE
+.idea/
+.vscode/
+
+# Datasets
+data/
+data_root/
+data_raw/
+datasets_raw/
+datasets/data/
+datasets/raw/
+datasets/downloads/
+
+# Model weights and caches
+weights/
+checkpoints/
+pretrained/
+cache/
+features/
+feature_cache/
+*.pth
+*.pt
+*.ckpt
+*.safetensors
+*.onnx
+*.npy
+*.npz
+*.pkl
+*.pickle
+
+# Experiment outputs
+results/
+outputs/
+runs/
+logs/
+figures/
+artifacts/
+wandb/
+tensorboard/
+*.log
+*.csv
+*.xlsx
+*.parquet
+
+# Archives
+*.zip
+*.tar
+*.tar.gz
+*.7z
+
+# Unpublished manuscripts
+*.docx
+*.pdf
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+secrets/
+credentials/
+local_config.*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local smoke-test directories
+_smoke*/

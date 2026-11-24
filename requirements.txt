@@ -1,0 +1,23 @@
+# VCIR-SAF runtime dependencies.
+# Python 3.10 is the reference environment.
+#
+# Install PyTorch first (CUDA 12.1 wheels):
+#   python -m pip install torch==2.5.1 torchvision==0.20.1 \
+#       --index-url https://download.pytorch.org/whl/cu121
+# Then:
+#   python -m pip install -r requirements.txt
+#
+# CPU-only alternative: use the CPU wheel index for the two torch packages;
+# every other dependency is platform independent.
+
+numpy==1.26.4
+scipy==1.13.1
+scikit-learn==1.5.2
+Pillow==10.4.0
+PyYAML==6.0.2
+matplotlib==3.9.2
+
+torch==2.5.1
+torchvision==0.20.1
+
+pytest==8.3.3

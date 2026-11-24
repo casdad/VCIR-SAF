@@ -1,0 +1,15 @@
+# MVTec LOCO: 5 classes, logical anomalies. Structural anomalies (subtype 2) are
+# dropped before scoring, which is the LOCO convention the paper follows.
+name: MVTec LOCO
+adapter: LOCO
+root: mvtec_loco_anomaly_detection   # relative to VCIR_DATA_ROOT
+classes:
+  - breakfast_box
+  - juice_bottle
+  - pushpins
+  - screw_bag
+  - splicing_connectors
+shots: [4, 8]
+seeds: [20261031, 20261032, 20261033, 20261034, 20261035,
+        20261036, 20261037, 20261038, 20261039, 20261040]
+multi_view: false

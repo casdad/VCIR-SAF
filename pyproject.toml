@@ -1,0 +1,21 @@
+# Tooling configuration only: the project is run from source (no pip install
+# of the package is needed, and PyCharm resolves vcirsaf/ from the project root).
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = [
+    "ignore::DeprecationWarning",
+    "ignore:xFormers is not available.*:UserWarning",
+]
+
+[tool.ruff]
+line-length = 92
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+ignore = [
+    "E501",  # long URLs and table rows in docstrings
+    "B008",  # argparse defaults are fine
+    "E402",  # every driver sets sys.path before importing the package, deliberately
+]

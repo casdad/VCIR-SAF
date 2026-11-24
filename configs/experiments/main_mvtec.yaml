@@ -1,0 +1,16 @@
+# Recipe: single-view SAF on MVTec AD -- the reported *negative* case (Table 3).
+experiment: main_mvtec
+script: scripts/run_generic.py
+dataset: configs/datasets/mvtec.yaml
+method: configs/method/saf.yaml
+device: cuda:0
+outputs:
+  result: results/runs/main_mvtec
+argv:
+  dataset: MVTec
+  seeds: null
+  shots: null
+  out: results/runs/main_mvtec
+requires: []
+gpu: true
+reproduces: paper Table 4 (MVTec AD, negative control)

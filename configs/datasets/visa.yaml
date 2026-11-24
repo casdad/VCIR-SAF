@@ -1,0 +1,21 @@
+# VisA: 12 classes, single view, defect ratio 12%, official 2cls_fewshot split.
+name: VisA
+adapter: VisA
+root: visa                           # relative to VCIR_DATA_ROOT
+classes:
+  - candle
+  - capsules
+  - cashew
+  - chewinggum
+  - fryum
+  - macaroni1
+  - macaroni2
+  - pcb1
+  - pcb2
+  - pcb3
+  - pcb4
+  - pipe_fryum
+shots: [4, 8]
+seeds: [20261031, 20261032, 20261033, 20261034, 20261035,
+        20261036, 20261037, 20261038, 20261039, 20261040]
+multi_view: false

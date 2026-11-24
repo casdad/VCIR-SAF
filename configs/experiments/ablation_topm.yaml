@@ -1,0 +1,15 @@
+# Recipe: fixed Top-m budgets without a quantile (paper Table 8b).
+experiment: ablation_topm
+script: scripts/run_ablation.py
+dataset: configs/datasets/realiad.yaml
+method: configs/method/saf.yaml
+device: cuda:0
+outputs:
+  result: results/runs/ablation_topm
+argv:
+  command: topm
+  budgets: [4, 8, 16, 32]
+  out: results/runs/ablation_topm
+requires: []
+gpu: true
+reproduces: paper Table 8b

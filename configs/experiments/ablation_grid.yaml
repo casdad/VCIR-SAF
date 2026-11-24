@@ -1,0 +1,20 @@
+# Recipe: the admission-budget sensitivity grid (Real-IAD, 18 classes, 10 seeds).
+#
+# Produces the payload behind paper Table 8 / supplement S2. The frozen q=0.3 is
+# deliberately NOT the grid optimum: q=0.2 is slightly higher, and the paper
+# reports that.
+experiment: ablation_grid
+script: scripts/run_ablation.py
+dataset: configs/datasets/realiad.yaml
+method: configs/method/saf.yaml
+device: cuda:0
+outputs:
+  result: results/runs/ablation_grid
+argv:
+  command: grid
+  quantiles: ["0.2", "0.3", "0.4", "0.5"]
+  min_keeps: [4, 8, 16]
+  out: results/runs/ablation_grid
+requires: []
+gpu: true
+reproduces: paper Table 8a

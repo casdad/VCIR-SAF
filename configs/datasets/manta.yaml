@@ -1,0 +1,26 @@
+# MANTA-Tiny: 12 leaf product classes, five views per physical sample on one
+# 1280x256 sheet. Support is sampled as individual views; scoring is averaged per
+# physical sample before AUROC.
+name: MANTA-Tiny
+adapter: null                        # dedicated runner: n/a for CasePools
+root: manta_tiny/extracted           # relative to VCIR_DATA_ROOT
+protocol: physical-disjoint
+classes:
+  - coffee_beans
+  - goji_berries
+  - pistachios
+  - capsule
+  - coated_tablet
+  - embossed_tablet
+  - lettered_tablet
+  - oblong_tablet
+  - pink_tablet
+  - red_tablet
+  - white_tablet
+  - yellow_tablet
+shots: [4, 8]
+seeds: [20261031, 20261032, 20261033, 20261034, 20261035,
+        20261036, 20261037, 20261038, 20261039, 20261040]
+panels_per_sample: 5
+defect_ratio: 0.335
+multi_view: true

@@ -1,0 +1,16 @@
+# Recipe: single-view SAF on MVTec LOCO (logical anomalies only, 10 seeds).
+experiment: main_loco
+script: scripts/run_generic.py
+dataset: configs/datasets/loco.yaml
+method: configs/method/saf.yaml
+device: cuda:0
+outputs:
+  result: results/runs/main_loco
+argv:
+  dataset: LOCO
+  seeds: null
+  shots: null
+  out: results/runs/main_loco
+requires: []
+gpu: true
+reproduces: paper Table 4 (MVTec LOCO)

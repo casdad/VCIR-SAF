@@ -1,0 +1,34 @@
+# Real-IAD-QS: the paper's main quantitative benchmark.
+#
+# 18 classes, a balanced 600-image test batch per class (300 normal + 300
+# missing-part defects), supports from the train split under physical-sample
+# disjointness (support and test never share an S#### sample).
+name: Real-IAD-QS
+adapter: Real-IAD-QS
+root: real_iad                       # relative to VCIR_DATA_ROOT
+protocol: v2-physical-disjoint
+classes:
+  - audiojack
+  - eraser
+  - fire_hood
+  - mint
+  - mounts
+  - pcb
+  - plastic_nut
+  - regulator
+  - tape
+  - toothbrush
+  - toy
+  - toy_brick
+  - u_block
+  - usb
+  - vcpill
+  - wooden_beads
+  - woodstick
+  - zipper
+shots: [4, 8]
+seeds: [20261041, 20261042, 20261043, 20261044, 20261045,
+        20261046, 20261047, 20261048, 20261049, 20261050]
+test_batch_per_class: 600
+defect_ratio: 0.5
+multi_view: true

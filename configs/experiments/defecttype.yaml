@@ -1,0 +1,14 @@
+# Recipe: cross-defect-type validation (paper Table 5, Figure 3).
+experiment: defecttype
+script: scripts/run_defecttype.py
+dataset: configs/datasets/realiad.yaml
+method: configs/method/saf.yaml
+device: cuda:0
+outputs:
+  result: results/runs/cross_defect
+argv:
+  subtypes: [QS, ZW, HS, BX, mixed]
+  out: results/runs/cross_defect
+requires: []
+gpu: true
+reproduces: paper Table 5, Figure 3

@@ -1,0 +1,19 @@
+# SAF: support-anchored filtering of the in-batch reference bank.
+#
+# THIS FILE IS A MIRROR, NOT A SOURCE OF TRUTH.
+# The values are declared in src/vcirsaf/cfg/constants.py together with their
+# provenance, and vcirsaf.cfg.config refuses to load this file if any value here
+# disagrees with the registry. Edit constants.py, not this file.
+method: saf
+entry: vcirsaf.models.saf
+constants:
+  saf_neighbours: 40      # in-batch descriptor-neighbour candidate size n
+  saf_quantile: 0.3       # within-batch quantile q; frozen, not the grid optimum
+  saf_min_keep: 8         # floor m on the admission set
+  top_fraction: 0.01      # fraction of query tokens averaged into the image score
+  resolution: 448         # DINOv2 ViT-S/14 input; short edge 512, centre crop 448
+notes: |
+  q is the only tunable quantity. The sensitivity grid q in {0.2,0.3,0.4,0.5} is
+  Table 8 of the paper, and the frozen 0.3 is NOT the grid optimum (q=0.2 is
+  +0.006 higher there). The reported default is kept because one q transfers
+  across all five datasets without per-dataset selection.

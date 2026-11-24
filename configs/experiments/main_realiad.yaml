@@ -1,0 +1,21 @@
+# Recipe: the paper's main Real-IAD-QS result -- 18 classes x 4/8-shot x 10 seeds.
+#
+#   python scripts/run_realiad.py --seeds 20261041 ... 20261050 \
+#       --out results/runs/main_realiad
+#
+# This recipe regenerates the per-episode payload the main tables are built from.
+experiment: main_realiad
+script: scripts/run_realiad.py
+dataset: configs/datasets/realiad.yaml
+method: configs/method/saf.yaml
+device: cuda:0
+outputs:
+  result: results/runs/main_realiad
+argv:
+  dataset: Real-IAD-QS
+  seeds: null            # null = take the dataset config's seed list
+  shots: null            # null = take the dataset config's shot list
+  out: results/runs/main_realiad
+requires: []
+gpu: true
+reproduces: paper Tables 3 (main), 6, 7, 10 and 13

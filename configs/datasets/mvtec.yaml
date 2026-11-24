@@ -1,0 +1,26 @@
+# MVTec AD: the single-view control. 15 classes, defect ratio 72%, supports from
+# train/good. This is the dataset where the paper reports NO gain: the support set
+# already covers the single acquisition view, so there is nothing to admit.
+name: MVTec AD
+adapter: MVTec
+root: mvtec_ad                       # relative to VCIR_DATA_ROOT
+classes:
+  - bottle
+  - cable
+  - capsule
+  - carpet
+  - grid
+  - hazelnut
+  - leather
+  - metal_nut
+  - pill
+  - screw
+  - tile
+  - toothbrush
+  - transistor
+  - wood
+  - zipper
+shots: [4, 8]
+seeds: [20261031, 20261032, 20261033, 20261034, 20261035,
+        20261036, 20261037, 20261038, 20261039, 20261040]
+multi_view: false

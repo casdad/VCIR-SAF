@@ -1,0 +1,15 @@
+# Recipe: SAF on MANTA-Tiny (12 classes, five views per physical sample).
+experiment: main_manta
+script: scripts/run_manta.py
+dataset: configs/datasets/manta.yaml
+method: configs/method/saf.yaml
+device: cuda:0
+outputs:
+  result: results/runs/main_manta
+argv:
+  seeds: null
+  shots: null
+  out: results/runs/main_manta
+requires: []
+gpu: true
+reproduces: paper Table 4 (MANTA-Tiny)

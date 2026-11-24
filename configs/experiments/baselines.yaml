@@ -1,0 +1,14 @@
+# Recipe: adapted baseline suite on identical episodes (paper Table 3).
+experiment: baselines
+script: scripts/run_baselines.py
+dataset: configs/datasets/realiad.yaml
+method: configs/method/saf.yaml
+device: cuda:0
+outputs:
+  result: results/runs/baselines
+argv:
+  names: [patchcore, anomalydino, subspacead, fastref, visionad, dt20, mrh]
+  out: results/runs/baselines
+requires: []
+gpu: true
+reproduces: paper Table 3 (adapted rows)

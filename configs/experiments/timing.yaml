@@ -1,0 +1,17 @@
+# Recipe: end-to-end latency and peak memory (paper Table 14).
+experiment: timing
+script: scripts/run_timing.py
+dataset: configs/datasets/realiad.yaml
+method: configs/method/saf.yaml
+device: cuda:0
+outputs:
+  result: results/runs/timing
+argv:
+  category: audiojack
+  seed: 20261041
+  shot: 4
+  repeats: 3
+  out: results/runs/timing
+requires: []
+gpu: true
+reproduces: paper Table 14

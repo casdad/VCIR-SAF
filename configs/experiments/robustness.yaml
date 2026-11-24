@@ -1,0 +1,16 @@
+# Recipe: batch size and defect ratio (paper Table 15).
+experiment: robustness
+script: scripts/run_robustness.py
+dataset: configs/datasets/realiad.yaml
+method: configs/method/saf.yaml
+device: cuda:0
+outputs:
+  result: results/runs/robustness
+argv:
+  sizes: [50, 150, 600]
+  ratios: [0.01, 0.05, 0.10, 0.25, 0.50]
+  ratio_size: 300
+  out: results/runs/robustness
+requires: []
+gpu: true
+reproduces: paper Table 15

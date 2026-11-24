@@ -1,0 +1,14 @@
+# Recipe: quantile only / floor only / both (paper section 5.5).
+experiment: ablation_floor
+script: scripts/run_ablation.py
+dataset: configs/datasets/realiad.yaml
+method: configs/method/saf.yaml
+device: cuda:0
+outputs:
+  result: results/runs/ablation_floor
+argv:
+  command: floor
+  out: results/runs/ablation_floor
+requires: []
+gpu: true
+reproduces: paper section 5.5 (floor ablation)

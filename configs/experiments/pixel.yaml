@@ -1,0 +1,15 @@
+# Recipe: pixel-level localisation (paper Figure 9b).
+experiment: pixel
+script: scripts/run_pixel.py
+dataset: configs/datasets/realiad.yaml
+method: configs/method/saf.yaml
+device: cuda:0
+outputs:
+  result: results/runs/pixel
+argv:
+  shots: [4]
+  variants: [support, saf, patchcore]
+  out: results/runs/pixel
+requires: []
+gpu: true
+reproduces: paper Figure 9b and section 5.6.2

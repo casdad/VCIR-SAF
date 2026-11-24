@@ -1,0 +1,16 @@
+# Recipe: single-view SAF on VisA (12 classes, 10 seeds) -- Table 3 row.
+experiment: main_visa
+script: scripts/run_generic.py
+dataset: configs/datasets/visa.yaml
+method: configs/method/saf.yaml
+device: cuda:0
+outputs:
+  result: results/runs/main_visa
+argv:
+  dataset: VisA
+  seeds: null
+  shots: null
+  out: results/runs/main_visa
+requires: []
+gpu: true
+reproduces: paper Table 4 (VisA)
