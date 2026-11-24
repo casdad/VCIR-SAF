@@ -38,7 +38,7 @@ this repository's features.
 |---|---|---:|---:|---:|---|
 | PatchCore | WRN-50 / 224 | 3 | 0.6061 | 0.6619 | <https://github.com/amazon-science/patchcore-inspection> |
 | MuSc (zero-shot) | DINOv2-S / 518 | — | 0.7143 | 0.7143 | <https://github.com/xrli-U/MuSc> |
-| SubspaceAD | DINOv2-L / 256 | 3 | 0.7146 | 0.7641 | see the SubspaceAD CVPR 2026 release |
+| SubspaceAD | DINOv2-L / 256 | 3 | 0.7146 | 0.7641 | <https://github.com/go-restream/SubspaceAD> |
 
 Why the code is not vendored:
 

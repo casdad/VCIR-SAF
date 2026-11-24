@@ -9,7 +9,7 @@ numbers reported in the manuscript.
 | [DINOv2](https://github.com/facebookresearch/dinov2) | frozen ViT-S/14 feature extractor; the user installs the source tree and `dinov2_vits14_pretrain.pth` | Apache-2.0; not redistributed |
 | [PatchCore](https://github.com/amazon-science/patchcore-inspection) | official PatchCore row in Table 3, run externally | Apache-2.0; not redistributed |
 | [MuSc](https://github.com/xrli-U/MuSc) | official zero-shot MuSc row in Tables 3 and 16, run externally | see upstream repository; not redistributed |
-| SubspaceAD | official SubspaceAD row in Table 3, run externally | see upstream repository; not redistributed |
+| [SubspaceAD](https://github.com/go-restream/SubspaceAD) | official SubspaceAD row in Table 3, run externally | see upstream repository; not redistributed |
 | FastRef, VisionAD, DT20 / MRH | adapted reimplementations in `vcirsaf/engine/baselines.py` | this repository's MIT licence; they are not the authors' official code |
 | Real-IAD, MANTA-Tiny, VisA, MVTec AD, MVTec LOCO | evaluation datasets | each dataset's own terms; not redistributed |
 
