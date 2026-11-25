@@ -16,21 +16,21 @@ env/
 .vscode/
 
 # Datasets
-data/
-data_root/
-data_raw/
-datasets_raw/
-datasets/data/
-datasets/raw/
-datasets/downloads/
+/data/
+/data_root/
+/data_raw/
+/datasets_raw/
+/datasets/data/
+/datasets/raw/
+/datasets/downloads/
 
 # Model weights and caches
-weights/
-checkpoints/
-pretrained/
-cache/
-features/
-feature_cache/
+/weights/
+/checkpoints/
+/pretrained/
+/cache/
+/features/
+/feature_cache/
 *.pth
 *.pt
 *.ckpt
@@ -42,14 +42,14 @@ feature_cache/
 *.pickle
 
 # Experiment outputs
-results/
-outputs/
-runs/
-logs/
-figures/
-artifacts/
-wandb/
-tensorboard/
+/results/
+/outputs/
+/runs/
+/logs/
+/figures/
+/artifacts/
+/wandb/
+/tensorboard/
 *.log
 *.csv
 *.xlsx
@@ -69,8 +69,8 @@ tensorboard/
 .env
 .env.*
 !.env.example
-secrets/
-credentials/
+/secrets/
+/credentials/
 local_config.*
 
 # OS
