@@ -48,21 +48,23 @@ seed.
 
 | Paper item | Entry point | Output |
 |---|---|---|
-| Table 3 adapted rows, Tables 6/7/10/13; Figure 5 | `scripts/run_realiad.py` | `results/runs/main_realiad/` |
+| Tables 3, 6, 7, 13, 14, 15; Figures 5, 7 | `scripts/run_realiad.py` | `results/runs/main_realiad/` |
 | Table 4 cross-dataset | `scripts/run_generic.py`, `scripts/run_manta.py` | `main_visa`, `main_mvtec`, `main_loco`, `main_manta` |
 | Table 5, Figure 3 cross-defect | `scripts/run_defecttype.py` | `cross_defect/summary.json`, `records.json` |
-| Table 8a q/floor grid | `scripts/run_ablation.py grid` | `ablation_grid/grid.json` |
-| Table 8b fixed Top-m | `scripts/run_ablation.py topm` | `ablation_topm/topm.json` |
-| section 5.5 floor ablation | `scripts/run_ablation.py floor` | `ablation_floor/floor.json` |
-| section 5.5 granularity | `scripts/run_ablation.py granularity` | `ablation_granularity/granularity.json` |
-| Table 9, Figure 4 ranking | `scripts/run_anchor.py` | `anchor_control/summary.json` |
-| Table 11, Figure 6 2×2 + † | `scripts/run_ablation.py factorial` | `ablation_factorial/factorial.json` |
-| Table 12 plug-in hosts | `scripts/run_plugin.py` | `plugin/summary.json` |
-| Table 14 timing | `scripts/run_timing.py` | `timing/summary.json` |
-| Table 15 robustness | `scripts/run_robustness.py` | `robustness/summary.json` |
-| Table 16, MuSc reference | `scripts/run_crossview.py` | `crossview/summary.json` |
-| Figure 9b pixel | `scripts/run_pixel.py` | `pixel/pixel_summary.json` |
-| candidate-level AUROC, Tables 13/15 diagnostics, Figure 7, Figure 9a | `scripts/run_analysis.py` | `main_realiad/analysis/` |
+| Table 9a q/min-keep grid | `scripts/run_ablation.py grid` | `ablation_grid/grid.json` |
+| Table 10 fixed Top-m | `scripts/run_ablation.py topm` | `ablation_topm/topm.json` |
+| section 5.3.3 floor ablation | `scripts/run_ablation.py floor` | `ablation_floor/floor.json` |
+| section 5.5.2 granularity | `scripts/run_ablation.py granularity` | `ablation_granularity/granularity.json` |
+| Table 12, Figure 4 ranking | `scripts/run_anchor.py` | `anchor_control/summary.json` |
+| Table 8, Figure 6 2×2 + † | `scripts/run_ablation.py factorial` | `ablation_factorial/factorial.json` |
+| Table 11 plug-in hosts | `scripts/run_plugin.py` | `plugin/summary.json` |
+| Table 17 timing | `scripts/run_timing.py` | `timing/summary.json` |
+| Table 18 robustness | `scripts/run_robustness.py` | `robustness/summary.json` |
+| Table 19, MuSc reference | `scripts/run_crossview.py` | `crossview/summary.json` |
+| Table 16, Figure 9b pixel | `scripts/run_pixel.py` | `pixel/pixel_summary.json` |
+| candidate-level AUROC, Tables 14/15/16 diagnostics, Figure 9a | `scripts/run_analysis.py` | `main_realiad/analysis/` |
+| section 5.5.3 6+2 quota control | `scripts/run_intervention.py` | `intervention/summary.json` |
+| data/cache audit | `scripts/audit_data.py` | `audit_data/data_audit.json` |
 | official baseline episode lists | `scripts/export_protocol.py` | manifest JSON/CSV |
 
 Every run directory is created exclusively (`FileExistsError` if it exists), so a
@@ -71,7 +73,7 @@ partial rerun cannot silently mix two configurations.
 ## 4. Table payloads
 
 `scripts/summarize_results.py` reads completed run directories and writes
-`results/tables/table3.json` … `table16.json` plus `pixel.json`. It does not copy
+`results/tables/table1.json` … `table19.json`. It does not copy
 manuscript numbers. Missing run directories produce `MISSING INPUT` for that
 table.
 
@@ -79,21 +81,25 @@ Mapping:
 
 | Table | Payload source |
 |---|---|
+| 1 | `protocol_tables()` (dataset scale) |
+| 2 | `protocol_tables()` (Real-IAD-QS split rules) |
 | 3 | main summary + adapted baseline summary; official rows external |
 | 4 | `main_visa`, `main_mvtec`, `main_loco`, `main_manta` summaries |
 | 5 | `cross_defect/summary.json` |
 | 6 | main summary `variants` |
-| 7 | main summary `paired_vs_support` |
-| 8 | `ablation_grid/grid.json`, `ablation_topm/topm.json` |
-| 9 | `anchor_control/summary.json` |
-| 10 | main summary `diagnostics` |
-| 11 | `ablation_factorial/factorial.json` `effects` |
-| 12 | `plugin/summary.json` |
-| 13 | `analysis/newview.json`, `score_groups.json`, `candidates.json`, `failures.json`, `ecdf.json`, `operating_points.json` |
-| 14 | `timing/summary.json` |
-| 15 | `robustness/summary.json` |
-| 16 | `crossview/summary.json` |
-| pixel | `pixel/pixel_summary.json` |
+| 7 | `per_episode/*.json` — SAF minus each control, paired by category/seed |
+| 8 | `ablation_factorial/factorial.json` `summary` + `effects` |
+| 9 | `ablation_grid/grid.json` (q × m) |
+| 10 | `ablation_grid/grid.json` + `ablation_topm/topm.json` |
+| 11 | `plugin/summary.json` |
+| 12 | `anchor_control/summary.json` |
+| 13 | main `per_episode/*.json` diagnostics |
+| 14 | `analysis/score_groups.json` |
+| 15 | `analysis/newview.json` |
+| 16 | main summary + `analysis/operating_points.json` + `pixel/pixel_summary.json` |
+| 17 | `timing/summary.json` |
+| 18 | `robustness/summary.json` |
+| 19 | `crossview/summary.json` |
 
 ## 5. Figures
 
@@ -102,12 +108,12 @@ Mapping:
 | 1 framework | `scripts/figure/fig1_framework.py` | schematic |
 | 2 SAF admission | `scripts/figure/fig2_admission.py` | schematic |
 | 3 defect types | `scripts/figure/fig3_defect_type.py` | table5 |
-| 4 ranking factors | `scripts/figure/fig4_mechanism.py` | table9 |
+| 4 ranking factors | `scripts/figure/fig4_mechanism.py` | table12 + table13 |
 | 5 main comparison | `scripts/figure/fig5_comparison.py` | table3 |
-| 6 2×2 interaction | `scripts/figure/fig6_interaction.py` | table11 |
+| 6 2×2 interaction | `scripts/figure/fig6_interaction.py` | table8 |
 | 7 ECDF | `scripts/figure/fig7_ecdf.py` | `analysis/ecdf_*.npz` |
 | 8 case panels | `scripts/figure/fig8_cases.py` | raw images + main run |
-| 9 operating points + pixel | `scripts/figure/fig9_metrics.py` | table13 + pixel |
+| 9 operating points + pixel | `scripts/figure/fig9_metrics.py` | table16 |
 
 `scripts/reproduce_figures.py` renders 1–7 and 9; Figure 8 is separate because it
 needs raw images and regenerates heat maps.
@@ -138,19 +144,34 @@ cache:
   PatchCore-style host: the support-coreset AUROC is within 1e-4 of the archived
   `plugin_patchcore_host_10seed_fast.json` row; the SAF branch is within 5e-4.
 * `scripts/run_ablation.py factorial --categories audiojack --seeds 20261041
-  --shots 4`: `cond_topm`, `support`, `full_saf` and `global_topm` match the
-  archived factorial CSV row; the random controls differ by the RNG sequence
-  documented in the driver.
-* Unit tests: 42 tests pass on CPU.
+  --shots 4`: `cond_topm`, `support`, `full_saf`, `cond_random` match the
+  archived factorial CSV row; `global_topm` differs by 1.3e-4.
+* `scripts/run_defecttype.py --categories audiojack --subtypes ZW`: after the
+  density-branch and subtype-sampling fixes, support/SAF are within 3e-4 of the
+  archived row; the filtered density branch is now reported (raw `knn` is kept
+  separately).
+* `scripts/run_baselines.py`: SubspaceAD and MRH match the archived audiojack
+  rows exactly; batch-refined FastRef matches its archived row; DT20 with the
+  fixed 8-panel budget and seeded 10% subsample is within 4e-4.
+* `scripts/run_intervention.py --categories audiojack --seeds 20261041
+  --shots 4`: the 6+2 control runs and reports same/other-view anchored vs random
+  gains; its random draw is not yet bit-identical to the archived E14 payload.
+* Unit tests: 47 tests pass on CPU; config validation: 5 datasets, 1 method,
+  19 experiment recipes.
 
 The following were not independently rerun in this environment because they need
 long GPU runs, missing pixel masks, or external repositories:
 
 * the full 18-class × 10-seed main run (only one class/seed was rerun);
 * official PatchCore / SubspaceAD / MuSc rows;
-* pixel-level metrics (the local Real-IAD copy has no masks);
-* the full timing table (one class/seed is the intended invocation);
-* all 12 MANTA classes and all cross-dataset classes (one leaf class was rerun).
+* pixel-level metrics (the local Real-IAD copy has no masks); the AUPRO endpoint
+  correction therefore changes the metric definition but could not be re-run;
+* the full timing table (one class/seed is the intended invocation; the default
+  encoder batch is now 1 to match the paper protocol);
+* all 12 MANTA classes and all cross-dataset classes (one leaf class was rerun);
+* all 360 episodes were not rerun; Tables 14/15 and the AUPRC/recall rows of
+  Table 16 were recomputed from the archived per-query arrays and match the
+  paper.
 
 The code for those experiments is present and syntax/import checked; the internal
 release report records the same distinction.

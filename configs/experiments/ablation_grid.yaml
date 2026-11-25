@@ -1,6 +1,6 @@
 # Recipe: the admission-budget sensitivity grid (Real-IAD, 18 classes, 10 seeds).
 #
-# Produces the payload behind paper Table 8 / supplement S2. The frozen q=0.3 is
+# Produces the payload behind paper Table 9(a). The frozen q=0.3 is
 # deliberately NOT the grid optimum: q=0.2 is slightly higher, and the paper
 # reports that.
 experiment: ablation_grid
@@ -13,8 +13,8 @@ outputs:
 argv:
   command: grid
   quantiles: ["0.2", "0.3", "0.4", "0.5"]
-  min_keeps: [4, 8, 16]
+  min_keeps: [0, 4, 8, 16]
   out: results/runs/ablation_grid
 requires: []
 gpu: true
-reproduces: paper Table 8a
+reproduces: paper Table 9(a)

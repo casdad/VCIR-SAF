@@ -1,4 +1,4 @@
-# Recipe: fixed-bank-size ranking sweep (paper Table 9, Figure 4).
+# Recipe: fixed-bank-size ranking sweep (paper Table 12, Figure 4).
 experiment: anchor_control
 script: scripts/run_anchor.py
 dataset: configs/datasets/realiad.yaml
@@ -10,4 +10,4 @@ argv:
   out: results/runs/anchor_control
 requires: []
 gpu: true
-reproduces: paper Table 9, Figure 4
+reproduces: paper Table 12, Figure 4

@@ -1,9 +1,12 @@
 #!/usr/bin/env python
-"""Figure 4: fixed-budget ranking sweep (paper Table 9)."""
+"""Figure 4: fixed-budget ranking sweep (paper Table 12)."""
 from __future__ import annotations
 
 import argparse
 from pathlib import Path
+
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import matplotlib.pyplot as plt
 
@@ -12,7 +15,7 @@ from figstyle import ALT, OURS, frame, load, save, style
 
 def draw(path: Path, tables: Path) -> None:
     style()
-    table = load(tables, "table9.json")
+    table = load(tables, "table12.json")
     fig, axes = plt.subplots(1, 2, figsize=(6.4, 2.5))
     for shot, color in (("4", OURS), ("8", ALT)):
         block = table.get(shot)

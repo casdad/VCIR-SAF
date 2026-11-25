@@ -62,15 +62,32 @@ def _mask_index(category: str) -> dict[str, Path]:
     return mapping
 
 
-def _masks(paths, mask_transform, index: dict[str, Path]) -> np.ndarray:
+def _masks(paths, labels, mask_transform, index: dict[str, Path],
+           allow_missing: bool = False) -> np.ndarray:
+    """Load ground-truth masks; a defect panel without a mask is an error.
+
+    Normal panels legitimately have no mask entry and receive an all-zero mask.
+    Silently treating a *defect* panel as all-normal corrupts both Pixel-AUROC
+    and AUPRO, so the default is strict. ``allow_missing`` exists only for a
+    diagnostic run and is recorded in the output metadata.
+    """
     output = []
-    for path in paths:
+    missing_defect = []
+    for index_panel, path in enumerate(paths):
         mask_path = index.get(str(Path(path).resolve()))
         if mask_path is not None and Path(mask_path).is_file():
             with Image.open(mask_path) as handle:
                 output.append(np.asarray(mask_transform(handle.convert("L"))))
+        elif int(labels[index_panel]) == 1 and not allow_missing:
+            missing_defect.append(str(path))
+            output.append(np.zeros((448, 448), dtype=np.uint8))
         else:
             output.append(np.zeros((448, 448), dtype=np.uint8))
+    if missing_defect:
+        raise RuntimeError(
+            "%d defect panels have no ground-truth mask (first: %s). "
+            "Install the official Real-IAD masks or pass --allow-missing-masks "
+            "only for a diagnostic run." % (len(missing_defect), missing_defect[0]))
     return np.stack(output)
 
 
@@ -105,7 +122,18 @@ def pro_auc(anomaly: np.ndarray, mask: np.ndarray, max_fpr: float = 0.30,
     keep = fpr <= max_fpr
     if keep.sum() < 2:
         return float("nan")
-    return float(np.trapz(overlap[keep], fpr[keep]) / max_fpr)
+    fpr_keep, overlap_keep = fpr[keep], overlap[keep]
+    # The curve is defined on [0, max_fpr]. The threshold grid may not hit
+    # either endpoint; add them by interpolation so the normalisation by
+    # max_fpr covers the whole interval rather than only the sampled range.
+    if fpr_keep[0] > 0.0:
+        fpr_keep = np.concatenate([[0.0], fpr_keep])
+        overlap_keep = np.concatenate([[overlap_keep[0]], overlap_keep])
+    if fpr_keep[-1] < max_fpr:
+        value = float(np.interp(max_fpr, fpr, overlap))
+        fpr_keep = np.concatenate([fpr_keep, [max_fpr]])
+        overlap_keep = np.concatenate([overlap_keep, [value]])
+    return float(np.trapz(overlap_keep, fpr_keep) / max_fpr)
 
 
 def local_average(tokens: torch.Tensor, side: int = 3) -> torch.Tensor:
@@ -179,6 +207,9 @@ def run(argv: list[str] | None = None) -> int:
                         default=["support", "saf", "patchcore"])
     parser.add_argument("--ratio", type=float, default=0.01)
     parser.add_argument("--workers", type=int, default=8)
+    parser.add_argument("--allow-missing-masks", action="store_true",
+                        help="diagnostic only: treat defect panels without a "
+                             "mask as all-normal instead of failing")
     parser.add_argument("--device", default="cuda:0")
     parser.add_argument("--out", required=True)
     args = parser.parse_args(argv)
@@ -200,7 +231,8 @@ def run(argv: list[str] | None = None) -> int:
     for category in categories:
         ctx = anchor.gate_context(args.dataset, category, device, model, transform,
                                   NEIGHBOURS, True)
-        masks = _masks(ctx["paths"], mask_transform, _mask_index(category))
+        masks = _masks(ctx["paths"], ctx["labels"], mask_transform,
+                       _mask_index(category), args.allow_missing_masks)
         support_cache: dict[str, torch.Tensor] = {}
         for shot in args.shots:
             for seed in args.seeds:

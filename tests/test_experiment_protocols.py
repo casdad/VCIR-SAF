@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 import torch
 
-from vcirsaf.engine import crossview, manta, plugin, robustness
+from vcirsaf.engine import crossview, gate, manta, pixel, plugin, robustness
 from vcirsaf.engine.pixel import pro_auc
 
 
@@ -88,3 +88,48 @@ def test_timing_scores_run_on_cpu_for_all_three_paths():
         scores = timing._scores(method, query, support, paths, k=2)
         assert scores.shape == (8,)
         assert np.isfinite(scores).all()
+
+
+def test_random_admission_never_samples_masked_slots():
+    order = np.asarray([[0, 1, -1, -1], [2, -1, -1, -1]])
+    keep_size = np.asarray([3, 2])
+    mask = gate.random_admission_mask(order, keep_size, np.random.default_rng(0))
+    assert not mask[0, 2:].any()
+    assert not mask[1, 1:].any()
+    assert mask[0].sum() == 2
+    assert mask[1].sum() == 1
+
+
+def test_pixel_masks_reject_a_defect_without_ground_truth(tmp_path):
+    from PIL import Image
+
+    mask_path = tmp_path / "mask.png"
+    Image.fromarray(np.zeros((448, 448), dtype=np.uint8)).save(mask_path)
+    image_path = tmp_path / "image.jpg"
+    Image.fromarray(np.zeros((8, 8, 3), dtype=np.uint8)).save(image_path)
+    index = {str(image_path.resolve()): mask_path}
+
+    def transform(image):
+        return np.asarray(image.resize((448, 448)))
+
+    masks = pixel._masks([image_path, image_path], [0, 0], transform, index)
+    assert masks.shape == (2, 448, 448)
+    other = tmp_path / "other.jpg"
+    Image.fromarray(np.zeros((8, 8, 3), dtype=np.uint8)).save(other)
+    with pytest.raises(RuntimeError, match="defect panels"):
+        pixel._masks([other], [1], transform, index)
+    allowed = pixel._masks([other], [1], transform, index, allow_missing=True)
+    assert allowed.shape == (1, 448, 448) and not allowed.any()
+
+
+def test_six_plus_two_quota_prefers_the_specified_label_counts():
+    from vcirsaf.engine import intervention
+
+    labels = np.asarray([0, 0, 0, 0, 1, 1, 1])
+    panel = np.asarray([0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7])
+    chosen, defects = intervention._select(
+        np.arange(7), labels, panel, "anchored", np.random.default_rng(0))
+    assert defects == 2
+    # Only four normal candidates exist, so the quota is 4 normal + 2 defect.
+    assert len(chosen) == 6
+    assert sum(1 for j in chosen if labels[j] == 1) == 2

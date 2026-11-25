@@ -1,4 +1,4 @@
-# Recipe: SAF as a plug-in bank construction (paper Table 12).
+# Recipe: SAF as a plug-in bank construction (paper Table 11).
 experiment: plugin
 script: scripts/run_plugin.py
 dataset: configs/datasets/realiad.yaml
@@ -11,4 +11,4 @@ argv:
   out: results/runs/plugin
 requires: []
 gpu: true
-reproduces: paper Table 12
+reproduces: paper Table 11

@@ -91,9 +91,10 @@ def run(argv: list[str] | None = None) -> int:
     parser.add_argument("--shots", nargs="+", type=int, default=None,
                         help="accepted for recipe compatibility; --shot is used")
     parser.add_argument("--repeats", type=int, default=3)
-    parser.add_argument("--encode-batch", type=int, default=8,
+    parser.add_argument("--encode-batch", type=int, default=1,
                         help="images per forward; 1 reproduces the paper's "
-                             "single-image encoding protocol")
+                             "single-image encoding protocol, 8 is a faster "
+                             "non-paper throughput mode")
     parser.add_argument("--max-images", type=int, default=0,
                         help="limit the query set for a smoke test (0 = all)")
     parser.add_argument("--methods", nargs="+",

@@ -1,4 +1,4 @@
-# Recipe: batch size and defect ratio (paper Table 15).
+# Recipe: batch size and defect ratio (paper Table 18).
 experiment: robustness
 script: scripts/run_robustness.py
 dataset: configs/datasets/realiad.yaml
@@ -13,4 +13,4 @@ argv:
   out: results/runs/robustness
 requires: []
 gpu: true
-reproduces: paper Table 15
+reproduces: paper Table 18

@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import zlib
 from pathlib import Path
 
 import numpy as np
@@ -37,6 +38,8 @@ QUANTILE = float(constants.get("saf_quantile").value)
 MIN_KEEP = int(constants.get("saf_min_keep").value)
 NEIGHBOURS = int(constants.get("saf_neighbours").value)
 SUBTYPES = ("QS", "ZW", "HS", "BX")
+MIXED_CLASSES = ("eraser", "fire_hood", "pcb", "tape", "toy", "toy_brick",
+                 "u_block", "usb", "wooden_beads")
 
 
 def _defect_paths(category: str, subtype: str, exclude_samples: set[str],
@@ -60,7 +63,12 @@ def _defect_paths(category: str, subtype: str, exclude_samples: set[str],
             continue
         picked.append(path)
     picked.sort()
-    return picked[:limit]
+    if len(picked) > limit:
+        rng = np.random.default_rng(
+            zlib.crc32(("cross:%s:%s" % (category, subtype)).encode()) % (2 ** 32))
+        take = np.sort(rng.choice(len(picked), size=limit, replace=False))
+        picked = [picked[int(i)] for i in take]
+    return picked
 
 
 def _defect_tokens(category: str, subtype: str, paths: list[Path], device,
@@ -110,6 +118,8 @@ def run(argv: list[str] | None = None) -> int:
         if not len(normal_paths):
             raise RuntimeError("%s: no normal test panels" % category)
         normal_samples = {datasets.physical_sample_id(p) for p in normal_paths}
+        train_samples = {datasets.physical_sample_id(p)
+                         for p in ctx["case"].train_normal}
         qs_mask = ctx["labels"] == 1
         qs_paths = [p for p, keep in zip(ctx["paths"], qs_mask) if keep]
         qs_tokens = ctx["tokens"][torch.as_tensor(qs_mask, device=device)]
@@ -117,8 +127,15 @@ def run(argv: list[str] | None = None) -> int:
         extra_paths = {}
         for subtype in SUBTYPES[1:]:
             extra_paths[subtype] = _defect_paths(
-                category, subtype, normal_samples, args.per_class)
-        mixed = (qs_paths + extra_paths["ZW"] + extra_paths["HS"])[:args.per_class]
+                category, subtype, normal_samples | train_samples, args.per_class)
+        # Paper protocol: all available ZW and HS panels, remainder filled with
+        # QS, then one seeded permutation of the 300 defect panels.
+        mixed = (extra_paths["ZW"] + extra_paths["HS"] + qs_paths)[:args.per_class]
+        if mixed:
+            rng_mixed = np.random.default_rng(
+                zlib.crc32(("mixed:%s" % category).encode()) % (2 ** 32))
+            order_mixed = rng_mixed.permutation(len(mixed))
+            mixed = [mixed[int(i)] for i in order_mixed]
 
         support_cache: dict[str, torch.Tensor] = {}
         for shot in args.shots:
@@ -131,6 +148,8 @@ def run(argv: list[str] | None = None) -> int:
                         defects = qs_tokens
                         defect_paths = qs_paths
                     elif subtype == "mixed":
+                        if category not in MIXED_CLASSES:
+                            continue
                         defects = _defect_tokens(category, "mixed", mixed, device,
                                                  model, transform, token_cache)
                         defect_paths = mixed
@@ -158,13 +177,16 @@ def run(argv: list[str] | None = None) -> int:
                                               MIN_KEEP)[0]
                     density = gate.top_mean(neigh.min(dim=2).values, k
                                             ).float().cpu().numpy()
+                    mask_density = saf.admission_mask(
+                        order, density, QUANTILE, MIN_KEEP)[0]
                     record = {
                         "category": category, "subtype": subtype,
                         "shot": int(shot), "seed": int(seed),
                         "n_normal": int((labels == 0).sum()),
                         "n_defect": int((labels == 1).sum()),
                         "support": float(binary_auroc(labels, panel_support)),
-                        "density": float(binary_auroc(labels, density)),
+                        "density": float(binary_auroc(labels, anchor.score_with(
+                            neigh, token_support, mask_density, k))),
                         "knn": float(binary_auroc(labels, density)),
                         "saf": float(binary_auroc(labels, anchor.score_with(
                             neigh, token_support, mask, k))),

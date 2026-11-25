@@ -1,9 +1,12 @@
 #!/usr/bin/env python
-"""Figure 6: 2x2 candidate-pool x admission-rule interaction (Table 11)."""
+"""Figure 6: 2x2 candidate-pool x admission-rule interaction (Table 8)."""
 from __future__ import annotations
 
 import argparse
 from pathlib import Path
+
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -13,7 +16,8 @@ from figstyle import OURS, REF, frame, load, save, style
 
 def draw(path: Path, tables: Path) -> None:
     style()
-    table = load(tables, "table11.json")
+    table = load(tables, "table8.json")
+    table = table.get("effects", table)
     fig, ax = plt.subplots(figsize=(5.2, 3.0))
     for shot, marker, color in (("4", "o", OURS), ("8", "D", REF)):
         block = table.get(shot)

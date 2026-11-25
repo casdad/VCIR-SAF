@@ -11,15 +11,29 @@ There are two different kinds of comparison in the manuscript. Do not mix them.
 | `patchcore` | 3×3 local averaging, 1% greedy coreset, top-1% pooled distance | adapted |
 | `anomalydino` | raw DINOv2 tokens, top-1% pooled distance | adapted (this is also the pure-support branch) |
 | `subspacead` | PCA on support tokens, reconstruction residual, top-1% pooling | adapted |
-| `fastref` | query-refined normal prototype with anomaly suppression | adapted |
-| `visionad` | support bank + horizontal-flip support augmentation | adapted |
+| `fastref` | batch-refined normal prototype with anomaly suppression; `--fastref-mode per-query` adds a single-query reference path | adapted (batch-level) |
+| `visionad` | support bank + horizontal-flip support augmentation only | inspired (no multi-layer fusion) |
 | `dt20` | patch-level seed cleaning from [15]: drop the most suspicious 20%, coreset to an 8-image budget | adapted |
 | `mrh` | image-level adaptation of [15]: drop the most suspicious 20% of panels, farthest-point sample a fixed budget, global bank | adapted |
 
 All of them use the same episodes, support indices, DINOv2 ViT-S/14 features and
 top-1% scorer as VCIR-SAF. They are **not** the authors' official code. The paper
 labels them `(adapted)` and reports them in the same block as the pure-support
-AnomalyDINO row.
+AnomalyDINO row. Two limitations are important for a formal SOTA comparison:
+
+* the default FastRef path refines one prototype for the whole batch, matching
+  the archived adapted row (0.7278 at 4-shot), not the original per-query
+  refinement; `--fastref-mode per-query` runs the single-query variant
+  (audiojack 4-shot: 0.6538 vs 0.6661 batch-refined);
+* the VisionAD path retains only horizontal-flip support augmentation; it does
+  not reproduce VisionAD's multi-layer feature fusion and should be called
+  VisionAD-inspired, not an official reproduction.
+
+DT20 uses the archived protocol: a uniform 10% candidate subsample with a
+per-episode RNG, drop the most suspicious 20%, then a greedy coreset capped at
+eight panels (8192 patches). MRH drops the top 20% of panels by support score,
+takes a farthest-point sample of 12 (4-shot) or 8 (8-shot) panels, keeps one
+global shared bank, and removes a selected query from its own bank.
 
 ```bash
 python scripts/run_baselines.py \

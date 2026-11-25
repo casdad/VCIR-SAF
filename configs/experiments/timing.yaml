@@ -1,4 +1,4 @@
-# Recipe: end-to-end latency and peak memory (paper Table 14).
+# Recipe: end-to-end latency and peak memory (paper Table 17).
 experiment: timing
 script: scripts/run_timing.py
 dataset: configs/datasets/realiad.yaml
@@ -14,4 +14,4 @@ argv:
   out: results/runs/timing
 requires: []
 gpu: true
-reproduces: paper Table 14
+reproduces: paper Table 17

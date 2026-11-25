@@ -18,4 +18,4 @@ argv:
   out: results/runs/main_realiad
 requires: []
 gpu: true
-reproduces: paper Tables 3 (main), 6, 7, 10 and 13
+reproduces: paper Tables 3, 6, 7, 13, 14 and 15

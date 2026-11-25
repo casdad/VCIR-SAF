@@ -1,0 +1,13 @@
+# Recipe: offline 6-normal / 2-defect quota control (paper section 5.5.3).
+experiment: intervention
+script: scripts/run_intervention.py
+dataset: configs/datasets/realiad.yaml
+method: configs/method/saf.yaml
+device: cuda:0
+outputs:
+  result: results/runs/intervention
+argv:
+  out: results/runs/intervention
+requires: []
+gpu: true
+reproduces: paper section 5.5.3 (6+2 offline control)

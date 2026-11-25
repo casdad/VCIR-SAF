@@ -11,4 +11,4 @@ argv:
   out: results/runs/ablation_granularity
 requires: []
 gpu: true
-reproduces: paper section 5.5 (granularity control)
+reproduces: paper section 5.5.2

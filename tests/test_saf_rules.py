@@ -142,3 +142,14 @@ def test_score_episode_returns_the_three_reported_branches():
     for key in ("score_support", "score_batch", "score_saf"):
         assert result[key].shape == (5,)
     assert (result["keep_size"] >= 0).all()
+
+
+def test_score_episode_never_uses_the_query_as_its_own_reference():
+    flat = _panels(4, 4, 8, seed=9)
+    support = _panels(2, 4, 8, seed=10)
+    # Deliberately put the query itself in every neighbourhood.
+    order = torch.tensor([[0, 1, 2], [1, 0, 2], [2, 0, 1], [3, 0, 1]])
+    panel_support = saf.support_scores(flat, support)
+    result = saf.score_episode(flat, support, order, panel_support)
+    # A self matching bank would force the SAF score to zero.
+    assert (result["score_saf"] > 0).all()

@@ -437,8 +437,12 @@ def factorial(args) -> int:
                                        support_cache, ctx["archive"])
                 token_support = saf.token_distance(ctx["tokens"], bank.flat)
                 panel_support = gate.top_mean(token_support, k).float().cpu().numpy()
+                rng_cond = np.random.default_rng(
+                    zlib.crc32(("cond|%s|%d|%d" % (
+                        category, shot, seed)).encode()) % (2 ** 32))
                 rng = np.random.default_rng(
-                    zlib.crc32(("%s|%d|%d" % (category, shot, seed)).encode()) % (2 ** 32))
+                    zlib.crc32(("%s|%d|%d" % (category, shot, seed)).encode())
+                    % (2 ** 32))
                 width = ctx["order"].shape[1]
                 tokens = ctx["tokens"].float()
                 flat = tokens.reshape(tokens.shape[0], tokens.shape[1], -1)
@@ -448,10 +452,10 @@ def factorial(args) -> int:
                     sorted([int(j) for j in cond_order[i] if int(j) >= 0],
                            key=lambda j: panel_support[j])[:budget] for i in range(n)], width)
                 cond_random = mask_of(cond_order, [
-                    rng.choice([int(j) for j in cond_order[i] if int(j) >= 0],
-                               size=min(budget, len([j for j in cond_order[i]
-                                                     if int(j) >= 0])),
-                               replace=False).tolist() for i in range(n)], width)
+                    rng_cond.choice([int(j) for j in cond_order[i] if int(j) >= 0],
+                                    size=min(budget, len([j for j in cond_order[i]
+                                                          if int(j) >= 0])),
+                                    replace=False).tolist() for i in range(n)], width)
                 # --- global pool: one shared bank of batch panels, identical for
                 # every query (this is the "shared library" arm of the 2x2).
                 global_top_panels = list(np.argsort(panel_support)[:budget])

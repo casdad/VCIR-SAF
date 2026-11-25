@@ -45,7 +45,20 @@ def recall_at_fpr(labels, scores, fpr: float) -> float:
     defect = scores[labels == 1]
     if normal.size == 0 or defect.size == 0:
         return float("nan")
-    threshold = float(np.quantile(normal, 1.0 - fpr))
+    if not 0.0 <= fpr <= 1.0:
+        raise ValueError("fpr must be in [0, 1]")
+    # Choose the largest threshold whose *actual* normal-panel false-positive
+    # rate is at most the requested rate. Taking the empirical quantile and then
+    # counting ``>=`` can exceed the budget when many normal scores are tied;
+    # moving just above the last allowed normal score is tie-safe.
+    descending = np.sort(normal)[::-1]
+    allowed = int(np.floor(fpr * normal.size))
+    if allowed <= 0:
+        threshold = np.nextafter(descending[0], np.inf)
+    elif allowed >= normal.size:
+        threshold = -np.inf
+    else:
+        threshold = np.nextafter(descending[allowed], np.inf)
     return float((defect >= threshold).mean())
 
 

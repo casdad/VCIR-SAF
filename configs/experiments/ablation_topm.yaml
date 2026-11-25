@@ -1,4 +1,4 @@
-# Recipe: fixed Top-m budgets without a quantile (paper Table 8b).
+# Recipe: fixed Top-m budgets without a quantile (paper Table 10).
 experiment: ablation_topm
 script: scripts/run_ablation.py
 dataset: configs/datasets/realiad.yaml
@@ -12,4 +12,4 @@ argv:
   out: results/runs/ablation_topm
 requires: []
 gpu: true
-reproduces: paper Table 8b
+reproduces: paper Table 10

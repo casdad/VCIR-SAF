@@ -5,6 +5,9 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -16,9 +19,9 @@ METRICS = [("auprc", "AUPRC"), ("recall0.01", "Recall@1%"),
 
 def draw(path: Path, tables: Path) -> None:
     style()
-    analysis = load(tables, "table13.json")
+    analysis = load(tables, "table16.json")
     operating = analysis.get("operating_points", {})
-    pixel = load(tables, "pixel.json")
+    pixel = analysis.get("pixel", {})
     fig, axes = plt.subplots(1, 2, figsize=(6.6, 2.7))
     x = np.arange(len(METRICS))
     for index, shot in enumerate(("4", "8")):

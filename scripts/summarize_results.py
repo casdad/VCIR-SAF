@@ -2,7 +2,7 @@
 
 This script does not rerun any experiment. Give it the run directories written by
 the drivers under ``results/runs`` and it writes the paper-table payloads
-(``table3.json`` ... ``table16.json``) plus a Markdown summary under ``--out``.
+(``table1.json`` ... ``table19.json``) plus a Markdown summary under ``--out``.
 
 Only tables whose inputs are present are written; missing inputs are reported and
 skipped, never filled with a copied manuscript number. The official
@@ -66,6 +66,83 @@ def main_table(main: Path, baselines: Path | None = None):
     return out
 
 
+
+def paired_gains(main: Path) -> dict:
+    """SAF minus each control, paired by category and seed (paper Table 7).
+
+    The per-episode records are used directly: subtracting two summary deltas
+    would not preserve the category/seed pairing and could change the bootstrap
+    interval.
+    """
+    records = []
+    for path in sorted((main / "per_episode").glob("*.json")):
+        records.append(json.loads(path.read_text(encoding="utf-8")))
+    if not records:
+        return {}
+    controls = ("support", "union_all", "random_same", "similarity",
+                "permuted", "density")
+    out = {}
+    for shot in sorted({int(r["shot"]) for r in records}):
+        local = [r for r in records if int(r["shot"]) == shot]
+        block = {}
+        for control in controls:
+            per_category: dict[str, list[float]] = {}
+            for record in local:
+                per_category.setdefault(record["category"], []).append(
+                    record["saf"] - record[control])
+            means = {c: float(np.mean(v)) for c, v in per_category.items()}
+            lo, hi = category_cluster_ci(means, REPS, SEED)
+            block[control] = {
+                "mean": float(np.mean(list(means.values()))),
+                "ci": [lo, hi],
+                "wins": int(sum(1 for v in means.values() if v > 0)),
+                "n": len(means),
+                "per_class": means,
+            }
+        out[str(shot)] = block
+    return out
+
+
+def protocol_tables():
+    """Tables 1-2: the fixed dataset/protocol definitions."""
+    from vcirsaf.data import datasets
+    main = list(datasets.REAL_IAD_CATEGORIES)
+    auxiliary = ["end_cap", "rolled_strip_base", "switch", "terminalblock",
+                 "transistor1"]
+    excluded = ["bottle_cap", "plastic_plug"]
+    table1 = {
+        "Real-IAD-QS": {"classes": 18, "shots": [4, 8],
+                        "test_panels_per_class": 600,
+                        "defect_ratio": 0.5, "views": "multi"},
+        "MANTA-Tiny": {"classes": 12, "shots": [4, 8],
+                       "test": "160-300 workpieces x 5 views",
+                       "defect_ratio": 0.335, "views": 5},
+        "VisA": {"classes": 12, "shots": [4, 8], "test": "full test split",
+                 "defect_ratio": 0.111, "views": "single"},
+        "MVTec LOCO": {"classes": 5, "shots": [4, 8],
+                       "test": "logical-anomaly test split",
+                       "defect_ratio": 0.494, "views": "single"},
+        "MVTec AD": {"classes": 15, "shots": [4, 8], "test": "full test split",
+                     "defect_ratio": 0.729, "views": "single"},
+    }
+    table2 = {
+        "class_source": "official 30-class Real-IAD JSON",
+        "ok_qs_classes": 25,
+        "both_at_least_300": 23,
+        "main_classes": main,
+        "auxiliary_classes": auxiliary,
+        "excluded_for_insufficient_qs": excluded,
+        "labels": "anomaly_class: OK=normal, QS=missing part",
+        "test_seed": "default_rng(20261106 + crc32('realiad:<class>'))",
+        "test_draw": "300 OK then 300 QS, without replacement, paths sorted",
+        "support_seed": "default_rng(seed + crc32('realiad:<class>') % 1000000)",
+        "support_pool": "train OK after removing S#### shared with test",
+        "support_seeds": list(range(20261041, 20261051)),
+        "shots": [4, 8],
+        "physical_isolation": "support and test share no S#### sample",
+    }
+    return table1, table2
+
 def cross_dataset(dirs: dict[str, Path]):
     out = {}
     for name, root in dirs.items():
@@ -110,15 +187,30 @@ def budget(grid: Path, topm: Path | None = None):
 
 def factorial(root: Path):
     payload = _load(root / "factorial.json")
-    return payload.get("effects", {}) if payload else {}
+    if not payload:
+        return {}
+    return {"summary": payload.get("summary", {}),
+            "effects": payload.get("effects", {})}
 
 
 def diagnostics(main: Path):
-    payload = _load(main / "summary.json")
-    if not payload:
+    """Table 13: mean library composition and score shifts from per-episode rows."""
+    records = []
+    for path in sorted((main / "per_episode").glob("*.json")):
+        records.append(json.loads(path.read_text(encoding="utf-8")))
+    if not records:
         return {}
-    return {shot: block.get("diagnostics", {})
-            for shot, block in payload.get("shots", {}).items()}
+    keys = ("keep_mean", "fallback_rate", "purity_saf_normal",
+            "purity_saf_defect", "purity_union", "leak_mean", "newview_saf",
+            "newview_union", "delta_support_normal", "delta_support_defect",
+            "delta_support_mean")
+    out = {}
+    for shot in sorted({int(r["shot"]) for r in records}):
+        local = [r for r in records if int(r["shot"]) == shot]
+        out[str(shot)] = {
+            key: float(np.mean([r[key] for r in local]))
+            for key in keys if key in local[0]}
+    return out
 
 
 def analysis(root: Path):
@@ -172,6 +264,8 @@ def main(argv: list[str] | None = None) -> int:
     out.mkdir(parents=True)
     cross_root = Path(args.cross_dir)
     tables = {
+        "table1": None,
+        "table2": None,
         "table3": main_table(Path(args.main), Path(args.baselines)),
         "table4": cross_dataset({
             "VisA": cross_root / "main_visa",
@@ -181,20 +275,30 @@ def main(argv: list[str] | None = None) -> int:
         }),
         "table5": cross_defect(Path(args.defect)),
         "table6": main_table(Path(args.main)),
-        "table7": {k: v.get("paired_vs_support", {})
-                   for k, v in main_table(Path(args.main)).items()
-                   if k in ("4", "8")},
-        "table8": budget(Path(args.grid), Path(args.topm)),
-        "table9": ranking(Path(args.anchor)),
-        "table10": diagnostics(Path(args.main)),
-        "table11": factorial(Path(args.factorial)),
-        "table12": plugin(Path(args.plugin)),
-        "table13": analysis(Path(args.analysis)),
-        "table14": timing(Path(args.timing)),
-        "table15": robustness(Path(args.robustness)),
-        "table16": cross_view(Path(args.crossview)),
-        "pixel": pixel(Path(args.pixel)),
+        "table7": paired_gains(Path(args.main)),
+        "table8": factorial(Path(args.factorial)),
+        "table9": (_load(Path(args.grid) / "grid.json") or {}).get(
+            "summary", {}),
+        "table10": budget(Path(args.grid), Path(args.topm)),
+        "table11": plugin(Path(args.plugin)),
+        "table12": ranking(Path(args.anchor)),
+        "table13": diagnostics(Path(args.main)),
+        "table14": analysis(Path(args.analysis)).get("score_groups", {}),
+        "table15": analysis(Path(args.analysis)).get("newview", {}),
+        "table16": {"image_auroc": {
+                        shot: block.get("means", {})
+                        for shot, block in main_table(Path(args.main)).items()
+                        if shot in ("4", "8")},
+                    "operating_points": analysis(Path(args.analysis)).get(
+                        "operating_points", {}),
+                    "pixel": pixel(Path(args.pixel))},
+        "table17": timing(Path(args.timing)),
+        "table18": robustness(Path(args.robustness)),
+        "table19": cross_view(Path(args.crossview)),
     }
+    table1, table2 = protocol_tables()
+    tables["table1"] = table1
+    tables["table2"] = table2
     index = {}
     for name, payload in tables.items():
         write_json(out / (name + ".json"), payload)

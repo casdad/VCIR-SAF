@@ -218,16 +218,31 @@ def score_episode(flat: torch.Tensor, support_flat: torch.Tensor,
     fallback rate (how often the floor, not the quantile, set the budget).
     """
     mask, keep = admission_mask(order, panel_support, quantile, min_keep, rule)
+    # A reference bank may never contain the query itself. The drivers already
+    # exclude it through descriptor_neighbours; this guard keeps the public
+    # function safe when it is called with an arbitrary index matrix.
+    keep = [[int(j) for j in row if int(j) >= 0 and int(j) != i]
+            for i, row in enumerate(keep)]
+    mask = np.zeros(order.shape, dtype=bool)
+    for i, row in enumerate(order.cpu().numpy()):
+        chosen = set(keep[i])
+        for slot, panel in enumerate(row):
+            if int(panel) >= 0 and int(panel) in chosen:
+                mask[i, slot] = True
     support_bank = support_flat.reshape(-1, support_flat.shape[-1])
     score_support = score_bank(flat, support_bank)
-    score_batch = score_bank(flat, flat)
-    # The per-query reference set is support U that query's kept panels, so the
-    # bank is built from the full batch tensor and indexed row by row.
+    # The no-filter branch is also self-excluded: scoring a query against a bank
+    # containing its own tokens would trivially return zero.
     query = torch.nn.functional.normalize(flat, dim=-1)
-    score_saf = np.empty(flat.shape[0], dtype=np.float64)
-    for i in range(flat.shape[0]):
+    count = flat.shape[0]
+    score_batch = np.empty(count, dtype=np.float64)
+    score_saf = np.empty(count, dtype=np.float64)
+    for i in range(count):
+        others = torch.cat([flat[:i], flat[i + 1:]], dim=0)
+        score_batch[i] = score_bank(flat[i:i + 1], others)[0]
         bank = reference_bank(support_flat, flat, keep[i])
-        distance = token_distance(query[i:i + 1], torch.nn.functional.normalize(bank, dim=-1))
+        distance = token_distance(query[i:i + 1],
+                                  torch.nn.functional.normalize(bank, dim=-1))
         score_saf[i] = top_fraction_mean(distance)[0]
     threshold = float(np.quantile(panel_support, quantile))
     passed = np.asarray([

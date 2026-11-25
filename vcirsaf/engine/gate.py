@@ -102,6 +102,23 @@ def diagnostics(order_np: np.ndarray, mask: np.ndarray, labels: np.ndarray,
             "newview": np.asarray(newview, np.float32)}
 
 
+
+def random_admission_mask(order_np: np.ndarray, keep_size: np.ndarray,
+                          rng: np.random.Generator) -> np.ndarray:
+    """One size-matched random admission mask over *valid* candidate slots.
+
+    A row of ``order_np`` may contain -1 for a slot that had no admissible
+    panel (small batch or a large physical-sample group). Those slots must never
+    be sampled: they do not index a real panel in the neighbour tensor.
+    """
+    draw = np.zeros(order_np.shape, dtype=bool)
+    for i, row in enumerate(order_np):
+        valid = np.flatnonzero(row >= 0)
+        take = min(int(keep_size[i]), int(valid.size))
+        if take:
+            draw[i, rng.choice(valid, size=take, replace=False)] = True
+    return draw
+
 def run(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dataset", default="Real-IAD-QS",
@@ -202,13 +219,8 @@ def run(argv: list[str] | None = None) -> int:
             masks["density"] = keep_density
             rng = np.random.default_rng(
                 zlib.crc32(("%s|%d|%d" % (category, shot, seed)).encode()) % (2 ** 32))
-            random_masks = []
-            for _ in range(args.random_draws):
-                draw = np.zeros_like(mask_main)
-                for i in range(mask_main.shape[0]):
-                    draw[i, rng.choice(args.neighbours, size=keep_size[i],
-                                       replace=False)] = True
-                random_masks.append(draw)
+            random_masks = [random_admission_mask(order_np, keep_size, rng)
+                            for _ in range(args.random_draws)]
             perm_masks = []
             for _ in range(args.random_draws):
                 permuted_scores = panel_support[rng.permutation(len(panel_support))]
@@ -267,6 +279,10 @@ def run(argv: list[str] | None = None) -> int:
                 "newview_query_hit": float(np.mean(diagnosis["saf"]["newview"] > 0)),
                 "leak_mean": float(diagnosis["saf"]["leak"].mean()),
                 "delta_support_mean": float((scores["saf"] - score_support).mean()),
+                "delta_support_normal": float(
+                    (scores["saf"] - score_support)[labels == 0].mean()),
+                "delta_support_defect": float(
+                    (scores["saf"] - score_support)[labels == 1].mean()),
                 "auroc_a": float(binary_auroc(labels, panel_support)),
             }
             for name, diag in diagnosis.items():
@@ -348,7 +364,8 @@ def summarise(records: list[dict]) -> dict:
             key: float(np.mean([r[key] for r in local]))
             for key in ("keep_mean", "fallback_rate", "purity_saf_normal",
                         "purity_saf_defect", "purity_union", "newview_saf",
-                        "newview_union", "leak_mean", "delta_support_mean")}
+                        "newview_union", "leak_mean", "delta_support_mean",
+                        "delta_support_normal", "delta_support_defect")}
         out[str(shot)] = block
     return out
 

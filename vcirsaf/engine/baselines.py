@@ -120,21 +120,70 @@ def fastref(flat: torch.Tensor, support: torch.Tensor, k: int,
     distance = saf.token_distance(flat, prototype)
     return gate.top_mean(distance, k).float().cpu().numpy()
 
+
+def fastref_per_query(flat: torch.Tensor, support: torch.Tensor, k: int,
+                      alpha: float = 0.3, suppress: float = 0.05) -> np.ndarray:
+    """Faithful single-query FastRef-style refinement (slower reference path).
+
+    The batch-level :func:`fastref` above reuses one prototype across the whole
+    test batch; the original FastRef refines the prototype for each query. This
+    function implements the latter and is kept as an audit/formal-SOTA option,
+    not as the default archived adapted row.
+    """
+    dim = flat.shape[-1]
+    sup = F.normalize(support.reshape(-1, dim).float(), dim=-1)
+    scores = np.empty(flat.shape[0], dtype=np.float64)
+    for index in range(flat.shape[0]):
+        query = F.normalize(flat[index].float(), dim=-1)
+        distance = saf.token_distance(query[None], sup)[0]
+        threshold = torch.quantile(distance, 1.0 - suppress)
+        keep = distance <= threshold
+        source = query[keep] if bool(keep.any()) else query
+        nearest = []
+        for start in range(0, sup.shape[0], 256):
+            block = sup[start:start + 256]
+            values = block @ source.T
+            nearest.append(source[values.argmax(dim=1)])
+        prototype = F.normalize((1.0 - alpha) * sup
+                                + alpha * torch.cat(nearest, dim=0), dim=-1)
+        scores[index] = gate.top_mean(
+            saf.token_distance(query[None], prototype), k)[0]
+    return scores
+
 def visionad(flat: torch.Tensor, support: torch.Tensor, flip: torch.Tensor,
              k: int) -> np.ndarray:
+    """VisionAD-inspired retrieval baseline (support augmentation only).
+
+    The shipped adaptation retains the support-set horizontal-flip augmentation
+    and nearest-neighbour retrieval, but not VisionAD's multi-layer feature
+    fusion. It must be described as inspired/adapted, not as a full official
+    VisionAD reproduction.
+    """
     bank = torch.cat([support, flip.reshape(-1, flip.shape[-1])], dim=0)
     return score_panels(flat.float(), bank, k, smooth=False)
 
 
 def dt20(flat: torch.Tensor, support: torch.Tensor, budget_panels: int,
-         subsample: float = 0.1, drop: float = 0.2) -> dict:
-    """Patch-level seed-bank cleaning (Kalantary & Khoramdel 2026)."""
+         subsample: float = 0.1, drop: float = 0.2,
+         rng: np.random.Generator | None = None) -> dict:
+    """Patch-level seed-bank cleaning (Kalantary & Khoramdel 2026).
+
+    The archived protocol draws a uniform 10% candidate subsample with a fixed
+    per-episode RNG, then drops the most suspicious 20% and enforces an
+    eight-panel patch budget. The RNG argument makes that sequence explicit.
+    """
     tokens = flat.float().reshape(flat.shape[0], flat.shape[1], -1)
     candidates = tokens.reshape(-1, tokens.shape[-1])
     seed = support.float()
     if subsample < 1.0:
-        step = max(1, int(round(1.0 / subsample)))
-        candidates = candidates[::step]
+        if rng is None:
+            step = max(1, int(round(1.0 / subsample)))
+            candidates = candidates[::step]
+        else:
+            count = max(1, int(subsample * candidates.shape[0]))
+            take = np.sort(rng.choice(candidates.shape[0], size=count,
+                                      replace=False))
+            candidates = candidates[torch.as_tensor(take, device=candidates.device)]
     distance = saf.token_distance(candidates.unsqueeze(0), seed)[0].reshape(-1)
     keep_count = int(round((1.0 - drop) * distance.numel()))
     threshold = torch.topk(distance, keep_count, largest=False).values.max()
@@ -142,7 +191,9 @@ def dt20(flat: torch.Tensor, support: torch.Tensor, budget_panels: int,
     merged = torch.cat([seed, kept], dim=0)
     budget = int(budget_panels * tokens.shape[1])
     bank = greedy_coreset(merged, min(budget, merged.shape[0]))
-    return {"bank": bank, "kept": int(kept.shape[0]), "candidates": int(distance.numel())}
+    return {"bank": bank, "kept": int(kept.shape[0]),
+            "seed_patches": int(seed.shape[0]),
+            "candidates": int(distance.numel())}
 
 
 def mrh(flat: torch.Tensor, support: torch.Tensor,
@@ -193,6 +244,10 @@ def run(argv: list[str] | None = None) -> int:
     parser.add_argument("--categories", nargs="*", default=None)
     parser.add_argument("--seeds", nargs="+", type=int, required=True)
     parser.add_argument("--shots", nargs="+", type=int, default=[4, 8])
+    parser.add_argument("--fastref-mode", choices=["batch", "per-query"],
+                        default="batch",
+                        help="batch = archived adapted row; per-query = "
+                             "single-query refinement")
     parser.add_argument("--names", nargs="+",
                         default=["patchcore", "anomalydino", "subspacead",
                                  "fastref", "visionad", "dt20", "mrh"])
@@ -234,7 +289,10 @@ def run(argv: list[str] | None = None) -> int:
                     "patchcore": lambda: patchcore(ctx["tokens"], support.flat, k),
                     "anomalydino": lambda: anomalydino(ctx["tokens"], support.flat, k),
                     "subspacead": lambda: subspacead(ctx["tokens"], support.flat, k),
-                    "fastref": lambda: fastref(ctx["tokens"], support.flat, k),
+                    "fastref": (lambda: fastref_per_query(
+                        ctx["tokens"], support.flat, k)
+                        if args.fastref_mode == "per-query"
+                        else fastref(ctx["tokens"], support.flat, k)),
                     "visionad": lambda: visionad(ctx["tokens"], support.flat, flip, k),
                 }
                 for name in args.names:
@@ -245,7 +303,11 @@ def run(argv: list[str] | None = None) -> int:
                             binary_auroc(ctx["labels"], score))})
                         continue
                     if name == "dt20":
-                        cleaned = dt20(ctx["tokens"], support.flat, shot)
+                        dt20_rng = np.random.default_rng(
+                            zlib.crc32(("%s|%d|%d|dt20" % (
+                                category, shot, seed)).encode()) % (2 ** 32))
+                        cleaned = dt20(ctx["tokens"], support.flat, 8,
+                                       rng=dt20_rng)
                         score = score_panels(ctx["tokens"].float(),
                                              cleaned["bank"], k, smooth=False)
                         pooled[name].append({**base,
@@ -253,8 +315,7 @@ def run(argv: list[str] | None = None) -> int:
                                                  ctx["labels"], score)),
                                              "seed_only": base["support"],
                                              "bank_patches": int(cleaned["bank"].shape[0]),
-                                             "seed_patches": int(cleaned["bank"].shape[0]
-                                                                 - cleaned["kept"])})
+                                             "seed_patches": int(cleaned["seed_patches"])})
                         continue
                     scorer = scorers.get(name)
                     if scorer is None:

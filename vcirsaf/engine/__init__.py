@@ -7,5 +7,5 @@ the payload-only report path stays CPU-only.
 __all__ = [
     "episode", "gate", "ablation", "anchor", "robustness", "defecttype",
     "plugin", "baselines", "manta", "pixel", "crossview",
-    "analysis", "timing",
+    "analysis", "timing", "intervention",
 ]

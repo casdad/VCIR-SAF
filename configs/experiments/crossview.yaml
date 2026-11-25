@@ -1,4 +1,4 @@
-# Recipe: cross-view repeated-defect A/B control (paper Table 16).
+# Recipe: cross-view repeated-defect A/B control (paper Table 19).
 experiment: crossview
 script: scripts/run_crossview.py
 dataset: configs/datasets/realiad.yaml
@@ -10,4 +10,4 @@ argv:
   out: results/runs/crossview
 requires: []
 gpu: true
-reproduces: paper Table 16
+reproduces: paper Table 19

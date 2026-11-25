@@ -92,7 +92,9 @@ def load_tokens(dataset: str, category: str, *,
         if "paths" in payload.files:
             paths = [str(p) for p in payload["paths"]]
         elif case is not None:
-            paths = [str(p) for p in case.test_paths]
+            # LOCO drops structural anomalies; the cache mirrors that subset.
+            _, kept, _ = kept_panels(case, dataset)
+            paths = [str(p) for p in kept]
         else:
             raise KeyError("token cache has no 'paths' and no case was supplied: "
                            "%s" % target)

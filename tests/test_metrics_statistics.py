@@ -51,3 +51,15 @@ def test_sign_test_sides_are_reported_separately():
 def test_sign_test_rejects_impossible_counts():
     with pytest.raises(ValueError):
         statistics.sign_test_one_sided(19, 18)
+
+
+def test_recall_at_fpr_never_exceeds_the_false_positive_budget_with_ties():
+    labels = np.asarray([0] * 20 + [1] * 20)
+    # Every normal panel has the same score as every defect panel.
+    scores = np.ones(40)
+    recall = metrics.recall_at_fpr(labels, scores, 0.10)
+    assert recall == 0.0
+    # Actual FPR of the chosen threshold is at most 10%.
+    threshold = np.nextafter(1.0, np.inf)
+    actual = float((scores[labels == 0] >= threshold).mean())
+    assert actual <= 0.10
