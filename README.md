@@ -301,7 +301,8 @@ python scripts/run_timing.py --category audiojack --seed 20261041 --repeats 3 --
 The pixel driver reports Pixel-AUROC and per-region overlap (AUPRO, FPR ≤ 0.30)
 for the AnomalyDINO-style support branch, VCIR-SAF and the PatchCore-style host.
 With archived token and support caches, add `--no-encoder` to skip loading DINOv2
-and use the cached features only.
+and use the cached features only. AUPRO is integrated on FPR ≤ 0.30 with linear
+interpolation of the 0 and 0.30 endpoints.
 Masks come from the official Real-IAD JSON `mask_path` fields; a panel without a
 mask entry is treated as all-normal.
 
