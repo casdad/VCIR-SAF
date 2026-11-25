@@ -156,7 +156,11 @@ cache:
 * `scripts/run_intervention.py --categories audiojack --seeds 20261041
   --shots 4`: the 6+2 control runs and reports same/other-view anchored vs random
   gains; its random draw is not yet bit-identical to the archived E14 payload.
-* Unit tests: 47 tests pass on CPU; config validation: 5 datasets, 1 method,
+* Pixel rerun with the official 256×256 masks from the public Kaggle mirror
+  `kienhan/real-iad-1024-private-shard-01..10` (only the 5,400 QS test masks downloaded): Pixel-AUROC support/SAF 0.9050/0.9607 (exact archived),
+  corrected AUPRO support/SAF 0.8123/0.8870 (old 0.7862/0.8508), SAF−support
+  +0.0747 [0.0408,0.1091], 16/18 classes.
+* Unit tests: 48 tests pass on CPU; config validation: 5 datasets, 1 method,
   19 experiment recipes.
 
 The following were not independently rerun in this environment because they need
@@ -164,8 +168,7 @@ long GPU runs, missing pixel masks, or external repositories:
 
 * the full 18-class × 10-seed main run (only one class/seed was rerun);
 * official PatchCore / SubspaceAD / MuSc rows;
-* pixel-level metrics (the local Real-IAD copy has no masks); the AUPRO endpoint
-  correction therefore changes the metric definition but could not be re-run;
+* pixel-level metrics were rerun after obtaining masks; see the new Table 16;
 * the full timing table (one class/seed is the intended invocation; the default
   encoder batch is now 1 to match the paper protocol);
 * all 12 MANTA classes and all cross-dataset classes (one leaf class was rerun);

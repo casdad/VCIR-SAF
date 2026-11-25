@@ -133,3 +133,17 @@ def test_six_plus_two_quota_prefers_the_specified_label_counts():
     # Only four normal candidates exist, so the quota is 4 normal + 2 defect.
     assert len(chosen) == 6
     assert sum(1 for j in chosen if labels[j] == 1) == 2
+
+
+def test_gpu_pixel_auroc_matches_sklearn_with_ties():
+    torch.manual_seed(0)
+    scores = torch.randint(0, 5, (64, 64)).float()
+    masks = torch.zeros(64, 64, dtype=torch.bool)
+    masks[:16, :] = True
+    from vcirsaf.engine.pixel import _pixel_auroc_gpu
+    from sklearn.metrics import roc_auc_score
+
+    value = _pixel_auroc_gpu(scores, masks)
+    expected = roc_auc_score(masks.reshape(-1).numpy(),
+                             scores.reshape(-1).numpy())
+    assert abs(value - expected) < 1e-12

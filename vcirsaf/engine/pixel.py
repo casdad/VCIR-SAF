@@ -176,26 +176,49 @@ def patchcore_maps(support: torch.Tensor, flat: torch.Tensor, ratio: float,
     return output, int(memory.shape[0])
 
 
-def _upsample(maps: torch.Tensor, size: int = 448) -> np.ndarray:
+def _upsample_tensor(maps: torch.Tensor, size: int = 448) -> torch.Tensor:
     grid = maps.reshape(-1, GRID[0], GRID[1]).unsqueeze(1).float()
     return F.interpolate(grid, size=(size, size), mode="bilinear",
-                         align_corners=False).squeeze(1).cpu().numpy()
+                         align_corners=False).squeeze(1)
+
+
+def _pixel_auroc_gpu(scores: torch.Tensor, masks: torch.Tensor) -> float:
+    """Tie-aware pixel AUROC on the GPU (same value as sklearn's rank sum).
+
+    ``scores``/``masks`` are flattened over all panels and pixels. Sorting on
+    the GPU avoids a 120M-element CPU sort per branch.
+    """
+    labels = masks.reshape(-1) > 0
+    scores = scores.reshape(-1)
+    positive = scores[labels]
+    negative = scores[~labels]
+    if positive.numel() == 0 or negative.numel() == 0:
+        return float("nan")
+    positive, _ = torch.sort(positive)
+    negative, _ = torch.sort(negative)
+    less = torch.searchsorted(negative, positive, right=False,
+                              out_int32=True).to(torch.float64)
+    less_equal = torch.searchsorted(negative, positive, right=True,
+                                    out_int32=True).to(torch.float64)
+    # The half weight on ties is exactly the average-rank convention.
+    statistic = (less + 0.5 * (less_equal - less)).sum()
+    return float((statistic / (positive.numel() * negative.numel())).item())
 
 
 def _metrics(maps: torch.Tensor, masks: np.ndarray, workers: int) -> tuple[float, float]:
-    up = _upsample(maps)
-    pixel_auroc = float(binary_auroc((masks.reshape(-1) > 0).astype(int),
-                                     up.reshape(-1)))
-    targets = [i for i in range(up.shape[0]) if masks[i].sum() > 0]
+    up = _upsample_tensor(maps)
+    mask_tensor = torch.from_numpy(masks > 0).to(up.device)
+    pixel_auroc = _pixel_auroc_gpu(up, mask_tensor)
+    up_np = up.cpu().numpy()
+    targets = [i for i in range(up_np.shape[0]) if masks[i].sum() > 0]
     if workers > 1 and len(targets) > 1:
         from concurrent.futures import ThreadPoolExecutor
         with ThreadPoolExecutor(max_workers=workers) as pool:
-            values = list(pool.map(lambda i: pro_auc(up[i], masks[i]), targets))
+            values = list(pool.map(lambda i: pro_auc(up_np[i], masks[i]), targets))
     else:
-        values = [pro_auc(up[i], masks[i]) for i in targets]
+        values = [pro_auc(up_np[i], masks[i]) for i in targets]
     aupro = float(np.nanmean(values)) if values else float("nan")
     return pixel_auroc, aupro
-
 
 def run(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -207,6 +230,9 @@ def run(argv: list[str] | None = None) -> int:
                         default=["support", "saf", "patchcore"])
     parser.add_argument("--ratio", type=float, default=0.01)
     parser.add_argument("--workers", type=int, default=8)
+    parser.add_argument("--no-encoder", action="store_true",
+                        help="read cached test/support tokens only; no DINOv2 "
+                             "model is loaded (requires archived support tokens)")
     parser.add_argument("--allow-missing-masks", action="store_true",
                         help="diagnostic only: treat defect panels without a "
                              "mask as all-normal instead of failing")
@@ -220,7 +246,7 @@ def run(argv: list[str] | None = None) -> int:
 
     device = torch.device(args.device)
     protocol.seed_all(0, device=device)
-    model = features.load_dino(device)
+    model = None if args.no_encoder else features.load_dino(device)
     transform = ep.image_transform()
     _, mask_transform = protocol.transforms(448)
     k = max(1, int(round(TOP * 1024)))
@@ -249,8 +275,10 @@ def run(argv: list[str] | None = None) -> int:
                     "saf": torch.minimum(token_support, kept),
                 }
                 if "patchcore" in args.variants:
-                    maps["patchcore"], _ = patchcore_maps(bank.flat, ctx["tokens"],
-                                                          args.ratio)
+                    maps["patchcore"], _ = patchcore_maps(
+                        bank.flat.reshape(-1, ctx["tokens"].shape[1],
+                                          ctx["tokens"].shape[-1]),
+                        ctx["tokens"], args.ratio)
                 for name in args.variants:
                     if name not in maps:
                         raise SystemExit("unknown pixel variant %r" % name)
