@@ -132,6 +132,8 @@ def protocol_tables():
         "main_classes": main,
         "auxiliary_classes": auxiliary,
         "excluded_for_insufficient_qs": excluded,
+        "bottle_cap_qs_panels": 248,
+        "plastic_plug_qs_panels": 279,
         "labels": "anomaly_class: OK=normal, QS=missing part",
         "test_seed": "default_rng(20261106 + crc32('realiad:<class>'))",
         "test_draw": "300 OK then 300 QS, without replacement, paths sorted",
